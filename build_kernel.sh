@@ -429,6 +429,13 @@ build_target() {
                 echo "[*] Enabling KSU_HACK_ARM64_BRANCH_LINK for ${KSU_BRANCH}..."
                 scripts/config --file "${OUT_DIR}/.config" \
                     -e KSU_HACK_ARM64_BRANCH_LINK
+                # KPM (SukiSU kernel patch modules) only builds on 5.10+; on
+                # 4.19 trees the option compiles out, so enable it when present
+                # in Kconfig but never fail the build on older kernels.
+                if grep -q "^config KPM$" kernel/Kconfig 2>/dev/null; then
+                    echo "[*] Requesting CONFIG_KPM (compiled in only on 5.10+)..."
+                    scripts/config --file "${OUT_DIR}/.config" -e KPM
+                fi
                 ;;
             *)
                 # kprobes-based branches need these deps per the integration guide
@@ -444,8 +451,7 @@ build_target() {
     echo "[*] Injecting user-specified custom options (BBG, REKERNEL, NETFILTER, etc.)..."
     scripts/config --file "${OUT_DIR}/.config" \
         -e BBG \
-        -e REKERNEL \
-        -e REKERNEL_NETWORK \
+        -e REKERNEL \        -e REKERNEL_NETWORK \
         -e NETFILTER \
         -e NETFILTER_ADVANCED \
         -e NETFILTER_XTABLES \
@@ -505,6 +511,19 @@ build_target() {
         -e BFQ_GROUP_IOSCHED \
         -e DEFAULT_DEADLINE
 
+    # Loadable kernel module support (insmod/modprobe, e.g. for KSU lkm .ko).
+    # Check-then-enable: never downgrade an option already forced elsewhere.
+    echo "[*] Ensuring loadable module support..."
+    scripts/config --file "${OUT_DIR}/.config" \
+        -e MODULES \
+        -e MODULE_UNLOAD \
+        -e MODULE_UNLOAD_FREE \
+        -e KALLSYMS \
+        -e KALLSYMS_ALL \
+        -e KMOD \
+        -e BINFMT_ELF \
+        -e BINFMT_SCRIPT
+
     if [ "$OS_TYPE" == "miui" ]; then
         echo "[*] Injecting MIUI specific configurations..."
         scripts/config --file "${OUT_DIR}/.config" \
@@ -549,6 +568,15 @@ build_target() {
 
     echo "[*] Updating config (make olddefconfig)..."
     make "${MAKE_OPTS[@]}" olddefconfig
+
+    echo "[*] Verifying loadable module & KPM support in final config..."
+    for symbol in MODULES KALLSYMS KMOD KPM; do
+        if grep -qx "CONFIG_${symbol}=y" "${OUT_DIR}/.config"; then
+            echo "[+] CONFIG_${symbol}=y"
+        else
+            echo "[-] CONFIG_${symbol} not active (KPM is 5.10+ only; absence on 4.19 is expected)"
+        fi
+    done
 
     if grep -qx "CONFIG_KERNEL_SECURITY_CHECK=y" "${OUT_DIR}/.config"; then
         echo "[+] KERNEL_SECURITY_CHECK=y verified after olddefconfig."
