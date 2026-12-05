@@ -572,11 +572,11 @@ build_target() {
             KSU_APK_URL=""
             for tag_path in "tags/${KSU_BRANCH}" "latest"; do
                 response=$(curl -fsSL "https://api.github.com/repos/${KSU_REPO}/releases/${tag_path}" 2>/dev/null) || continue
+                # grep may find no match and exit non-zero; guard it under set -e -o pipefail
+                urls=$(printf '%s' "$response" | grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*-release\.apk"' | grep -o 'https://[^"]*' || true)
                 # Prefer arm64-v8a APK when the release splits by ABI (SukiSU-Nova style)
-                KSU_APK_URL=$(printf '%s' "$response" | grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*-release\.apk"' \
-                    | grep -o 'https://[^"]*' | grep 'arm64-v8a' | head -1)
-                [ -z "$KSU_APK_URL" ] && KSU_APK_URL=$(printf '%s' "$response" | grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*-release\.apk"' \
-                    | grep -o 'https://[^"]*' | head -1)
+                KSU_APK_URL=$(printf '%s\n' "$urls" | grep 'arm64-v8a' | head -1 || true)
+                [ -z "$KSU_APK_URL" ] && KSU_APK_URL=$(printf '%s\n' "$urls" | head -1 || true)
                 [ -n "$KSU_APK_URL" ] && break
             done
             if [ -n "$KSU_APK_URL" ]; then
