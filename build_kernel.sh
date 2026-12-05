@@ -253,7 +253,7 @@ if [ "$ENABLE_KSU" -eq 1 ]; then
     echo "[*] Using KernelSU: ${KSU_REPO} (branch: ${KSU_BRANCH})"
     # Derive flavor from repo name + branch: "HyperSU-Team/HyperSU"+main -> "HyperSU",
     # "SukiSU-Nova/SukiSU-Nova"+main -> "SukiSU-Nova", other branches use branch name.
-    local repo_short="${KSU_REPO##*/}"
+    repo_short="${KSU_REPO##*/}"
     if [ "$KSU_BRANCH" = "main" ] || [ "$KSU_BRANCH" = "master" ]; then
         KSU_FLAVOR="$repo_short"
     else
