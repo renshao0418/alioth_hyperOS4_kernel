@@ -451,7 +451,8 @@ build_target() {
     echo "[*] Injecting user-specified custom options (BBG, REKERNEL, NETFILTER, etc.)..."
     scripts/config --file "${OUT_DIR}/.config" \
         -e BBG \
-        -e REKERNEL \        -e REKERNEL_NETWORK \
+        -e REKERNEL \
+        -e REKERNEL_NETWORK \
         -e NETFILTER \
         -e NETFILTER_ADVANCED \
         -e NETFILTER_XTABLES \
