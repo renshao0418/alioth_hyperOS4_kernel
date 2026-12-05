@@ -15,10 +15,20 @@ on:
           - alioth
           - lmi
       ksu:
-        description: 'Enable KernelSU (HyperSU)'
+        description: 'Enable KernelSU'
         required: true
         type: boolean
         default: true
+      ksu_repo:
+        description: 'KernelSU repo (owner/repo, 留空用默认 HyperSU-Team/HyperSU)'
+        required: false
+        type: string
+        default: ''
+      ksu_branch:
+        description: 'KernelSU branch (留空用默认 main，zip 名自动用分支名)'
+        required: false
+        type: string
+        default: ''
       target_os:
         description: 'Target OS (目标系统)'
         required: true
@@ -150,11 +160,17 @@ jobs:
           DEVICE="${{ github.event.inputs.device || 'alioth' }}"
           KSU="${{ github.event.inputs.ksu || 'true' }}"
           TARGET_OS="${{ github.event.inputs.target_os || 'miui' }}"
-            
+
+          KSU_REPO="${{ github.event.inputs.ksu_repo }}"
+          KSU_BRANCH="${{ github.event.inputs.ksu_branch }}"
+          export KSU_REPO
+          export KSU_BRANCH
+
           ARGS="$DEVICE"
           [ "$KSU" == "true" ] && ARGS="$ARGS ksu"
           [ "$TARGET_OS" != "both" ] && ARGS="$ARGS $TARGET_OS"
-            
+
+          echo "KernelSU repo: ${KSU_REPO:-HyperSU-Team/HyperSU}, branch: ${KSU_BRANCH:-main}"
           echo "Executing command: ./build_kernel.sh $ARGS"
           ./build_kernel.sh $ARGS
 
@@ -198,6 +214,8 @@ jobs:
             Automatic kernel build.
             - **Device:** ${{ github.event.inputs.device || 'alioth' }}
             - **KernelSU:** ${{ github.event.inputs.ksu || 'true' }}
+            - **KernelSU Repo:** ${{ github.event.inputs.ksu_repo || 'HyperSU-Team/HyperSU' }}
+            - **KernelSU Branch:** ${{ github.event.inputs.ksu_branch || 'main' }}
             - **Target OS:** ${{ github.event.inputs.target_os || 'miui' }}
           draft: false
           prerelease: false

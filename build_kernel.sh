@@ -2,11 +2,16 @@
 
 set -eo pipefail
 
-# KernelSU flavour shipped by this branch.  Used in the packaged zip filename
-# so an archive can be traced back to the branch that produced it.
-#   Bakasu  branch -> "Bakasu"
-#   HyperSU branch -> "HyperSU"
-KSU_FLAVOR="HyperSU"
+# KernelSU flavour shipped by this build.  Used in the packaged zip filename
+# so an archive can be traced back to the KSU variant that produced it.
+#   Override with KSU_FLAVOR / KSU_REPO / KSU_BRANCH if needed.
+#   Defaults:
+#     KSU_FLAVOR  = "HyperSU"       (branch name is used as the flavour)
+#     KSU_REPO    = "HyperSU-Team/HyperSU"
+#     KSU_BRANCH  = "main"
+KSU_FLAVOR="${KSU_FLAVOR:-HyperSU}"
+KSU_REPO="${KSU_REPO:-HyperSU-Team/HyperSU}"
+KSU_BRANCH="${KSU_BRANCH:-main}"
 
 if [ -z "$1" ]; then
     echo "[!] Error: No device specified."
@@ -243,11 +248,20 @@ configure_droidspaces_non_gki() {
 
 if [ "$ENABLE_KSU" -eq 1 ]; then
     echo "==========================================="
-    echo " [*] Initializing KernelSU  Setup"
+    echo " [*] Initializing KernelSU Setup"
     echo "==========================================="
+    echo "[*] Using KernelSU: ${KSU_REPO} (branch: ${KSU_BRANCH})"
+    # Auto-derive flavor from branch name (main -> HyperSU, others use branch name)
+    if [ "$KSU_BRANCH" = "main" ]; then
+        KSU_FLAVOR="HyperSU"
+    else
+        KSU_FLAVOR="$KSU_BRANCH"
+    fi
+    echo "[+] Zip flavor will be: ${KSU_FLAVOR}"
     echo "[*] Downloading and running KernelSU remote setup script..."
-    curl -LSs "https://raw.githubusercontent.com/HyperSU-Team/HyperSU/main/kernel/setup.sh" | bash
+    curl -LSs "https://raw.githubusercontent.com/${KSU_REPO}/${KSU_BRANCH}/kernel/setup.sh" | bash
     echo "[+] KernelSU setup finished."
+    echo "==========================================="
 fi
 
 echo "==========================================="
@@ -547,6 +561,29 @@ build_target() {
 
         if [ -f "${OUT_DIR}/arch/arm64/boot/dtbo.img" ]; then
             cp "${OUT_DIR}/arch/arm64/boot/dtbo.img" "anykernel/kernels/${OS_TYPE}/"
+        fi
+
+        # Bundle the matching KernelSU manager APK from the same repo's release.
+        # Try the branch name as a release tag first, then fall back to latest.
+        if [ "$ENABLE_KSU" -eq 1 ]; then
+            echo "[*] Downloading ${KSU_REPO} manager APK..."
+            KSU_APK_URL=""
+            for tag_path in "tags/${KSU_BRANCH}" "latest"; do
+                response=$(curl -fsSL "https://api.github.com/repos/${KSU_REPO}/releases/${tag_path}" 2>/dev/null) || continue
+                KSU_APK_URL=$(printf '%s' "$response" | grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*-release\.apk"' \
+                    | head -1 | grep -o 'https://[^"]*')
+                [ -n "$KSU_APK_URL" ] && break
+            done
+            if [ -n "$KSU_APK_URL" ]; then
+                KSU_APK_NAME=$(basename "$KSU_APK_URL")
+                if curl -fsSL -o "anykernel/${KSU_APK_NAME}" "$KSU_APK_URL"; then
+                    echo "[+] Bundled manager APK: ${KSU_APK_NAME}"
+                else
+                    echo "[!] Warning: Failed to download manager APK from ${KSU_APK_URL}"
+                fi
+            else
+                echo "[!] Warning: Could not find -release.apk in ${KSU_REPO} releases."
+            fi
         fi
 
         # The archive name carries the branch flavour (KSU_FLAVOR) instead of

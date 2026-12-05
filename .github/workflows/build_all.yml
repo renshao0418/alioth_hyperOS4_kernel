@@ -8,6 +8,16 @@ on:
         required: true
         type: boolean
         default: true
+      ksu_repo:
+        description: 'KernelSU repo (owner/repo, 留空用默认 HyperSU-Team/HyperSU)'
+        required: false
+        type: string
+        default: ''
+      ksu_branch:
+        description: 'KernelSU branch (留空用默认 main，zip 名自动用分支名)'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -76,12 +86,18 @@ jobs:
       - name: Run Build Script
         run: |
           chmod +x build_kernel.sh
-          
+
+          KSU_REPO="${{ github.event.inputs.ksu_repo }}"
+          KSU_BRANCH="${{ github.event.inputs.ksu_branch }}"
+          export KSU_REPO
+          export KSU_BRANCH
+
           ARGS="${{ matrix.device }}"
           if [ "${{ matrix.ksu }}" = "true" ]; then
             ARGS="$ARGS ksu"
           fi
-          
+
+          echo "KernelSU repo: ${KSU_REPO:-HyperSU-Team/HyperSU}, branch: ${KSU_BRANCH:-main}"
           echo "Executing command: ./build_kernel.sh $ARGS"
           ./build_kernel.sh $ARGS
 
@@ -124,11 +140,13 @@ jobs:
           name: "APTKernel Build - ${{ steps.vars.outputs.BUILD_DATE }} (${{ steps.vars.outputs.SHA_SHORT }})"
           body: |
             ## 自动构建内核发布 / Automated Kernel Release
-            
+
             - **构建日期 / Build Date:** ${{ steps.vars.outputs.BUILD_DATE }}
             - **提交哈希 / Commit SHA:** `${{ steps.vars.outputs.SHA_SHORT }}`
+            - **KernelSU 仓库 / KernelSU Repo:** `${{ github.event.inputs.ksu_repo || 'HyperSU-Team/HyperSU' }}`
+            - **KernelSU 分支 / KernelSU Branch:** `${{ github.event.inputs.ksu_branch || 'main' }}`
             - **支持设备 / Supported Devices:** `alioth, apollo, cas, cmi, dagu, elish, enuma, lmi, munch, pipa, psyche, thyme, umi`
-            
+
             ---
             ### 刷机包分类指南 / Flashable ZIP Instructions:
             - **MIUI**: 适用于原厂 MIUI / HyperOS 或基于 MIUI 修改的第三方 ROM。
