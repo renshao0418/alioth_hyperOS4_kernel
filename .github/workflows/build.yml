@@ -20,7 +20,7 @@ on:
         type: boolean
         default: true
       ksu_repo:
-        description: 'KernelSU repo (owner/repo, 留空用默认 HyperSU-Team/HyperSU)'
+        description: 'KernelSU repo (owner/repo, 留空用默认 SukiSU-Nova/SukiSU-Nova)'
         required: false
         type: string
         default: ''
@@ -170,7 +170,7 @@ jobs:
           [ "$KSU" == "true" ] && ARGS="$ARGS ksu"
           [ "$TARGET_OS" != "both" ] && ARGS="$ARGS $TARGET_OS"
 
-          echo "KernelSU repo: ${KSU_REPO:-HyperSU-Team/HyperSU}, branch: ${KSU_BRANCH:-main}"
+          echo "KernelSU repo: ${KSU_REPO:-SukiSU-Nova/SukiSU-Nova}, branch: ${KSU_BRANCH:-builtin-new}"
           echo "Executing command: ./build_kernel.sh $ARGS"
           ./build_kernel.sh $ARGS
 
@@ -214,8 +214,8 @@ jobs:
             Automatic kernel build.
             - **Device:** ${{ github.event.inputs.device || 'alioth' }}
             - **KernelSU:** ${{ github.event.inputs.ksu || 'true' }}
-            - **KernelSU Repo:** ${{ github.event.inputs.ksu_repo || 'HyperSU-Team/HyperSU' }}
-            - **KernelSU Branch:** ${{ github.event.inputs.ksu_branch || 'main' }}
+            - **KernelSU Repo:** ${{ github.event.inputs.ksu_repo || 'SukiSU-Nova/SukiSU-Nova' }}
+            - **KernelSU Branch:** ${{ github.event.inputs.ksu_branch || 'builtin-new' }}
             - **Target OS:** ${{ github.event.inputs.target_os || 'miui' }}
           draft: false
           prerelease: false

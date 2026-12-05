@@ -6,12 +6,11 @@ set -eo pipefail
 # so an archive can be traced back to the KSU variant that produced it.
 #   Override with KSU_FLAVOR / KSU_REPO / KSU_BRANCH if needed.
 #   Defaults:
-#     KSU_FLAVOR  = "HyperSU"       (branch name is used as the flavour)
-#     KSU_REPO    = "HyperSU-Team/HyperSU"
-#     KSU_BRANCH  = "main"
-KSU_FLAVOR="${KSU_FLAVOR:-HyperSU}"
-KSU_REPO="${KSU_REPO:-HyperSU-Team/HyperSU}"
-KSU_BRANCH="${KSU_BRANCH:-main}"
+#     KSU_FLAVOR  = derived from repo/branch
+#     KSU_REPO    = "SukiSU-Nova/SukiSU-Nova"
+#     KSU_BRANCH  = "builtin-new"
+KSU_REPO="${KSU_REPO:-SukiSU-Nova/SukiSU-Nova}"
+KSU_BRANCH="${KSU_BRANCH:-builtin-new}"
 
 if [ -z "$1" ]; then
     echo "[!] Error: No device specified."

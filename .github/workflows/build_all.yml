@@ -9,7 +9,7 @@ on:
         type: boolean
         default: true
       ksu_repo:
-        description: 'KernelSU repo (owner/repo, 留空用默认 HyperSU-Team/HyperSU)'
+        description: 'KernelSU repo (owner/repo, 留空用默认 SukiSU-Nova/SukiSU-Nova)'
         required: false
         type: string
         default: ''
@@ -97,7 +97,7 @@ jobs:
             ARGS="$ARGS ksu"
           fi
 
-          echo "KernelSU repo: ${KSU_REPO:-HyperSU-Team/HyperSU}, branch: ${KSU_BRANCH:-main}"
+          echo "KernelSU repo: ${KSU_REPO:-SukiSU-Nova/SukiSU-Nova}, branch: ${KSU_BRANCH:-builtin-new}"
           echo "Executing command: ./build_kernel.sh $ARGS"
           ./build_kernel.sh $ARGS
 
@@ -143,8 +143,8 @@ jobs:
 
             - **构建日期 / Build Date:** ${{ steps.vars.outputs.BUILD_DATE }}
             - **提交哈希 / Commit SHA:** `${{ steps.vars.outputs.SHA_SHORT }}`
-            - **KernelSU 仓库 / KernelSU Repo:** `${{ github.event.inputs.ksu_repo || 'HyperSU-Team/HyperSU' }}`
-            - **KernelSU 分支 / KernelSU Branch:** `${{ github.event.inputs.ksu_branch || 'main' }}`
+            - **KernelSU 仓库 / KernelSU Repo:** `${{ github.event.inputs.ksu_repo || 'SukiSU-Nova/SukiSU-Nova' }}`
+            - **KernelSU 分支 / KernelSU Branch:** `${{ github.event.inputs.ksu_branch || 'builtin-new' }}`
             - **支持设备 / Supported Devices:** `alioth, apollo, cas, cmi, dagu, elish, enuma, lmi, munch, pipa, psyche, thyme, umi`
 
             ---
