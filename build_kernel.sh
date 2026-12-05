@@ -262,6 +262,13 @@ if [ "$ENABLE_KSU" -eq 1 ]; then
     echo "[+] Zip flavor will be: ${KSU_FLAVOR}"
     echo "[*] Downloading and running KernelSU remote setup script..."
     curl -LSs "https://raw.githubusercontent.com/${KSU_REPO}/${KSU_BRANCH}/kernel/setup.sh" | bash
+    # Some KSU variants (e.g. SukiSU-Nova) call MODULE_IMPORT_NS(), which only
+    # exists in kernel >= 5.4.  Older trees like this 4.19 lack the macro, so
+    # provide a no-op fallback or the KSU sources fail to compile.
+    if ! grep -q "define MODULE_IMPORT_NS" include/linux/module.h; then
+        echo "[*] Kernel lacks MODULE_IMPORT_NS (pre-5.4 tree); injecting no-op macro..."
+        printf '\n/* KernelSU compat: MODULE_IMPORT_NS added in 5.4; no-op on older trees */\n#ifndef MODULE_IMPORT_NS\n#define MODULE_IMPORT_NS(ns)\n#endif\n' >> include/linux/module.h
+    fi
     echo "[+] KernelSU setup finished."
     echo "==========================================="
 fi
