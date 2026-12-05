@@ -251,9 +251,11 @@ if [ "$ENABLE_KSU" -eq 1 ]; then
     echo " [*] Initializing KernelSU Setup"
     echo "==========================================="
     echo "[*] Using KernelSU: ${KSU_REPO} (branch: ${KSU_BRANCH})"
-    # Auto-derive flavor from branch name (main -> HyperSU, others use branch name)
-    if [ "$KSU_BRANCH" = "main" ]; then
-        KSU_FLAVOR="HyperSU"
+    # Derive flavor from repo name + branch: "HyperSU-Team/HyperSU"+main -> "HyperSU",
+    # "SukiSU-Nova/SukiSU-Nova"+main -> "SukiSU-Nova", other branches use branch name.
+    local repo_short="${KSU_REPO##*/}"
+    if [ "$KSU_BRANCH" = "main" ] || [ "$KSU_BRANCH" = "master" ]; then
+        KSU_FLAVOR="$repo_short"
     else
         KSU_FLAVOR="$KSU_BRANCH"
     fi
@@ -570,8 +572,11 @@ build_target() {
             KSU_APK_URL=""
             for tag_path in "tags/${KSU_BRANCH}" "latest"; do
                 response=$(curl -fsSL "https://api.github.com/repos/${KSU_REPO}/releases/${tag_path}" 2>/dev/null) || continue
+                # Prefer arm64-v8a APK when the release splits by ABI (SukiSU-Nova style)
                 KSU_APK_URL=$(printf '%s' "$response" | grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*-release\.apk"' \
-                    | head -1 | grep -o 'https://[^"]*')
+                    | grep -o 'https://[^"]*' | grep 'arm64-v8a' | head -1)
+                [ -z "$KSU_APK_URL" ] && KSU_APK_URL=$(printf '%s' "$response" | grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*-release\.apk"' \
+                    | grep -o 'https://[^"]*' | head -1)
                 [ -n "$KSU_APK_URL" ] && break
             done
             if [ -n "$KSU_APK_URL" ]; then
