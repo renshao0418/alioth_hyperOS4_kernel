@@ -261,11 +261,19 @@ if [ "$ENABLE_KSU" -eq 1 ]; then
     fi
     echo "[+] Zip flavor will be: ${KSU_FLAVOR}"
     echo "[*] Downloading and running KernelSU remote setup script..."
-    # SukiSU builtin/builtin-new branches need the branch passed to setup.sh so
-    # the cloned KSU repo checks out the manual-hook branch instead of main.
+    # SukiSU builtin/builtin-new branches use manual hooks; official setup.sh on
+    # those branches clones without a target dir ("SukiSU-Nova/") then cd's into
+    # "KernelSU/" and fails, so integrate manually instead.
     case "$KSU_BRANCH" in
         builtin|builtin-new)
-            curl -LSs "https://raw.githubusercontent.com/${KSU_REPO}/${KSU_BRANCH}/kernel/setup.sh" | bash -s "$KSU_BRANCH"
+            KSU_SRC_URL="https://github.com/${KSU_REPO}.git"
+            rm -rf KernelSU
+            git clone "$KSU_SRC_URL" KernelSU
+            git -C KernelSU checkout "$KSU_BRANCH"
+            ln -sfn "$(realpath --relative-to=drivers "$(pwd)/KernelSU/kernel")" drivers/kernelsu
+            grep -q "kernelsu" drivers/Makefile || printf "\nobj-\$(CONFIG_KSU) += kernelsu/\n" >> drivers/Makefile
+            grep -q 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig || sed -i '/endmenu/i\source "drivers/kernelsu/Kconfig"' drivers/Kconfig
+            echo "[+] KernelSU (${KSU_BRANCH}) integrated manually."
             ;;
         *)
             curl -LSs "https://raw.githubusercontent.com/${KSU_REPO}/${KSU_BRANCH}/kernel/setup.sh" | bash
