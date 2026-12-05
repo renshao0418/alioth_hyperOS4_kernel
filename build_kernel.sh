@@ -261,7 +261,16 @@ if [ "$ENABLE_KSU" -eq 1 ]; then
     fi
     echo "[+] Zip flavor will be: ${KSU_FLAVOR}"
     echo "[*] Downloading and running KernelSU remote setup script..."
-    curl -LSs "https://raw.githubusercontent.com/${KSU_REPO}/${KSU_BRANCH}/kernel/setup.sh" | bash
+    # SukiSU builtin/builtin-new branches need the branch passed to setup.sh so
+    # the cloned KSU repo checks out the manual-hook branch instead of main.
+    case "$KSU_BRANCH" in
+        builtin|builtin-new)
+            curl -LSs "https://raw.githubusercontent.com/${KSU_REPO}/${KSU_BRANCH}/kernel/setup.sh" | bash -s "$KSU_BRANCH"
+            ;;
+        *)
+            curl -LSs "https://raw.githubusercontent.com/${KSU_REPO}/${KSU_BRANCH}/kernel/setup.sh" | bash
+            ;;
+    esac
     # Some KSU variants (e.g. SukiSU-Nova) call MODULE_IMPORT_NS(), which only
     # exists in kernel >= 5.4.  Older trees like this 4.19 lack the macro, so
     # provide a no-op fallback or the KSU sources fail to compile.
@@ -406,6 +415,21 @@ build_target() {
             -e KSU \
             -e THREAD_INFO_IN_TASK \
             -e KSU_SUSFS
+        # SukiSU manual-hook branches: on 4.19+ ARM64 the branch-link hack
+        # replaces every manual hook call (per official integration guide).
+        case "$KSU_BRANCH" in
+            builtin|builtin-new)
+                echo "[*] Enabling KSU_HACK_ARM64_BRANCH_LINK for ${KSU_BRANCH}..."
+                scripts/config --file "${OUT_DIR}/.config" \
+                    -e KSU_HACK_ARM64_BRANCH_LINK
+                ;;
+            *)
+                # kprobes-based branches need these deps per the integration guide
+                scripts/config --file "${OUT_DIR}/.config" \
+                    -e KPROBES \
+                    -e EXT4_FS
+                ;;
+        esac
     fi
 
     configure_droidspaces_non_gki "${OUT_DIR}"
