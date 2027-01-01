@@ -248,6 +248,17 @@ static int start_rekernel(void) {
 	return LINE_SUCCESS;
 }
 
+/* Bring the netlink server up during boot so /proc/rekernel/<unit> is
+ * published before tombstone userspace starts probing for it.  Without
+ * this the socket was only created on the first fallen-through binder
+ * report, so a daemon that probed earlier fell back to its built-in
+ * default unit and never received any event. */
+static int __init rekernel_init(void) {
+	start_rekernel();
+	return 0;
+}
+late_initcall(rekernel_init);
+
 void rekernel_report(int reporttype, int type, pid_t src_pid, struct task_struct* src, pid_t dst_pid, struct task_struct* dst, bool oneway, struct binder_transaction_data* tr) {
 	char binder_kmsg[PACKET_SIZE];
 	char buf_data[INTERFACETOKEN_BUFF_SIZE];
