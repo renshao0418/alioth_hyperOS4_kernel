@@ -33,12 +33,14 @@ if [ ! -f "$DEFCONFIG_PATH" ]; then
 fi
 
 ENABLE_KSU=0
+ENABLE_REKERNEL=0
 TARGET_OS="both"
 
 shift
 for arg in "$@"; do
     case "$arg" in
         ksu) ENABLE_KSU=1 ;;
+        rekernel) ENABLE_REKERNEL=1 ;;
         miui) TARGET_OS="miui" ;;
         aosp) TARGET_OS="aosp" ;;
     esac
@@ -567,8 +569,26 @@ build_target() {
             -e REKERNEL_NETWORK
     fi
 
+    if [ "$ENABLE_REKERNEL" -eq 1 ]; then
+        echo "[*] Enabling Re:Kernel (netlink 26) + NetReceive unfreeze support..."
+        scripts/config --file "${OUT_DIR}/.config" \
+            -e REKERNEL \
+            -e REKERNEL_NETWORK
+    fi
+
     echo "[*] Updating config (make olddefconfig)..."
     make "${MAKE_OPTS[@]}" olddefconfig
+
+    if [ "$ENABLE_REKERNEL" -eq 1 ]; then
+        for symbol in REKERNEL REKERNEL_NETWORK; do
+            if grep -qx "CONFIG_${symbol}=y" "${OUT_DIR}/.config"; then
+                echo "[+] CONFIG_${symbol}=y verified."
+            else
+                echo "ERROR: CONFIG_${symbol} did not survive olddefconfig; aborting before compilation."
+                exit 1
+            fi
+        done
+    fi
 
     echo "[*] Verifying loadable module & KPM support in final config..."
     for symbol in MODULES KALLSYMS KMOD KPM; do

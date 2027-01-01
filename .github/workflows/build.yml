@@ -38,6 +38,11 @@ on:
           - aosp
           - miui
           - both
+      rekernel:
+        description: 'Enable Re:Kernel network Legacy#26 (启用 Re:Kernel + 网络解冻)'
+        required: false
+        type: boolean
+        default: true
       release:
         description: 'Publish to GitHub Releases (发布到 Releases)'
         required: true
@@ -56,7 +61,7 @@ env:
 
 jobs:
   build-kernel:
-    name: Build ${{ github.event.inputs.device || 'alioth' }} | KSU:${{ github.event.inputs.ksu || true }} | OS:${{ github.event.inputs.target_os || 'miui' }}
+    name: Build ${{ github.event.inputs.device || 'alioth' }} | KSU:${{ github.event.inputs.ksu || true }} | OS:${{ github.event.inputs.target_os || 'miui' }} | ReKernel:${{ github.event.inputs.rekernel || false }}
     runs-on: ubuntu-22.04
 
     permissions:
@@ -168,9 +173,11 @@ jobs:
 
           ARGS="$DEVICE"
           [ "$KSU" == "true" ] && ARGS="$ARGS ksu"
+          [ "${{ github.event.inputs.rekernel }}" == "true" ] && ARGS="$ARGS rekernel"
           [ "$TARGET_OS" != "both" ] && ARGS="$ARGS $TARGET_OS"
 
           echo "KernelSU repo: ${KSU_REPO:-SukiSU-Nova/SukiSU-Nova}, branch: ${KSU_BRANCH:-builtin-new}"
+          echo "Re:Kernel network Legacy#26: ${{ github.event.inputs.rekernel || false }}"
           echo "Executing command: ./build_kernel.sh $ARGS"
           ./build_kernel.sh $ARGS
 
@@ -217,5 +224,6 @@ jobs:
             - **KernelSU Repo:** ${{ github.event.inputs.ksu_repo || 'SukiSU-Nova/SukiSU-Nova' }}
             - **KernelSU Branch:** ${{ github.event.inputs.ksu_branch || 'builtin-new' }}
             - **Target OS:** ${{ github.event.inputs.target_os || 'miui' }}
+            - **Re:Kernel network Legacy#26:** ${{ github.event.inputs.rekernel || false }}
           draft: false
           prerelease: false
