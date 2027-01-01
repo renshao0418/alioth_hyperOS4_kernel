@@ -212,7 +212,9 @@ static int start_rekernel(void) {
 	pr_info("Re:Kernel v8.5 | DEVELOPER: Sakion Team | Timeline | USER PORT: %d\n", USER_PORT);
 	pr_info("Trying to create Re:Kernel Server......\n");
 
-	for (netlink_unit = NETLINK_REKERNEL_MIN; netlink_unit < NETLINK_REKERNEL_MAX; netlink_unit++) {
+	/* Prefer the highest reserved unit (26 => "Legacy#26") and only
+	 * fall back to the lower units when it is already taken. */
+	for (netlink_unit = NETLINK_REKERNEL_MAX; netlink_unit >= NETLINK_REKERNEL_MIN; netlink_unit--) {
 		netlink_socket = netlink_kernel_create(&init_net, netlink_unit, &cfg);
 		if (netlink_socket != NULL)
 			break;
