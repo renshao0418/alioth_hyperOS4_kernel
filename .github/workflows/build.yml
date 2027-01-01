@@ -49,10 +49,6 @@ on:
         type: boolean
         default: true
 
-  schedule:
-    - cron: '13 12 * * 1-6'
-    - cron: '59 14 * * 0'
-
 env:
   CCACHE_DIR: ~/.cache/ccache_mikernel
   CCACHE_MAXSIZE: 10G
